@@ -818,35 +818,47 @@
       if (FIRST_JOB_IDS.has(job.id)) {
         return { label: '一轉', used: calcUsedPoints(job), total: curPts, title: `一轉 Job ${cfg.cur}：${curPts} 點（初學技能已預設全滿並隱藏）` };
       }
-      // Trans 2nd: 2nd + trans skills are merged in 'job' tab sharing Job 70 (69 pts)
-      if (TRANS_SECOND_IDS.has(job.id)) {
-        if (tierKey === 'first') {
-          return { label: '一轉', used: getTierUsedPoints(job, 'first'), total: prevPts, title: `一轉 Job ${cfg.prev}：${prevPts} 點（Job Lv − 1）` };
-        }
-        if (tierKey === 'job') {
-          const jCount = getTransSplitUsed(job);
-          return {
-            label: '二轉+進階',
-            used: jCount.total,
-            total: curPts,
-            title: `二轉（${jCount.reg}）＋ 進階二轉（${jCount.trans}）共用 Job ${cfg.cur}（${curPts} 點）`
-          };
-        }
+      // 2nd & Trans 2nd: 2nd-job points CAN spill back into 1st-job skills, but total <= prevPts + curPts, and 2nd <= curPts
+      const firstUsed = getTierUsedPoints(job, 'first');
+      const secondUsed = getTierUsedPoints(job, 'job');
+      const totalUsed = firstUsed + secondUsed;
+      const totalBudget = prevPts + curPts;
+      const overflow = Math.max(0, firstUsed - prevPts); // 2nd-job points spent on 1st-job skills
+      const availSecond = Math.max(0, curPts - overflow);
+      const isTransJob = TRANS_SECOND_IDS.has(job.id);
+      const stageLabel = isTransJob ? '二轉+進階' : '二轉';
+
+      if (tierKey === 'first') {
+        const title = overflow > 0
+          ? `一轉已用 ${firstUsed}（本身 ${prevPts} 點＋借用二轉 ${overflow} 點）；總剩餘 ${totalBudget - totalUsed} 點`
+          : `一轉 Job ${cfg.prev}：${prevPts} 點（可另借用二轉剩餘 ${Math.max(0, curPts - secondUsed)} 點）；總剩餘 ${totalBudget - totalUsed} 點`;
         return {
-          label: '總點數',
-          used: calcUsedPoints(job),
-          total: prevPts + curPts,
-          title: `一轉 ${prevPts} ＋ 二轉與進階二轉共用 ${curPts}（初學技能已預設全滿並隱藏）`
+          label: overflow > 0 ? `一轉(借${overflow})` : '一轉',
+          used: firstUsed,
+          total: prevPts,
+          remainOverride: totalBudget - totalUsed,
+          remainLabel: totalBudget - totalUsed >= 0 ? `總剩 ${totalBudget - totalUsed}` : `超 ${totalUsed - totalBudget}`,
+          title
         };
       }
-      // Regular 2nd
-      if (tierKey === 'first') {
-        return { label: '一轉', used: getTierUsedPoints(job, 'first'), total: prevPts, title: `一轉 Job ${cfg.prev}：${prevPts} 點（Job Lv − 1）` };
-      }
       if (tierKey === 'job') {
-        return { label: '二轉', used: getTierUsedPoints(job, 'job'), total: curPts, title: `二轉 Job ${cfg.cur}：${curPts} 點（Job Lv − 1）` };
+        const splitInfo = isTransJob ? `（二轉 ${getTransSplitUsed(job).reg}＋進階 ${getTransSplitUsed(job).trans}）` : '';
+        const borrowNote = overflow > 0 ? `；已被一轉借用 ${overflow} 點` : '';
+        const secondRemain = Math.min(availSecond - secondUsed, totalBudget - totalUsed);
+        return {
+          label: stageLabel,
+          used: secondUsed,
+          total: availSecond,
+          remainOverride: secondRemain,
+          title: `${stageLabel}${splitInfo}：可用 ${availSecond}／${curPts} 點${borrowNote}；總計 ${totalUsed}/${totalBudget} 點`
+        };
       }
-      return { label: '總點數', used: calcUsedPoints(job), total: prevPts + curPts, title: `一轉 ${prevPts} ＋ 二轉 ${curPts}（初學技能已預設全滿並隱藏）` };
+      return {
+        label: '總點數',
+        used: totalUsed,
+        total: totalBudget,
+        title: `一轉 ${firstUsed}/${prevPts} ＋ ${stageLabel} ${secondUsed}/${curPts}${overflow > 0 ? `（一轉借用二轉 ${overflow} 點）` : ''}`
+      };
     }
 
     // Categorize a skill node into a tab tier for the current job
@@ -1031,6 +1043,30 @@
       return removed;
     }
 
+    function validatePointLimits(job) {
+      const cfg = getJobLvConfig(job);
+      const curPts = Math.max(0, cfg.cur - 1);
+      if (!isSecondOrTrans(job)) {
+        const used = calcUsedPoints(job);
+        if (used > curPts) {
+          return { ok: false, reason: `已達技能點上限（${curPts} 點）！` };
+        }
+        return { ok: true };
+      }
+      const prevPts = Math.max(0, cfg.prev - 1);
+      const totalBudget = prevPts + curPts;
+      const firstUsed = getTierUsedPoints(job, 'first');
+      const secondUsed = getTierUsedPoints(job, 'job');
+      const totalUsed = firstUsed + secondUsed;
+      if (totalUsed > totalBudget) {
+        return { ok: false, reason: `已達總技能點上限（一轉 ${prevPts} ＋ 二轉 ${curPts} ＝ ${totalBudget} 點）！` };
+      }
+      if (secondUsed > curPts) {
+        return { ok: false, reason: `二轉技能最多只能使用 ${curPts} 點（一轉剩餘點數無法拿來點二轉）！` };
+      }
+      return { ok: true };
+    }
+
     function setSkillLevel(skillId, targetLv, silent = false) {
       const job = getCurrentJob();
       const treeMap = getJobTreeMap(job);
@@ -1042,19 +1078,44 @@
       if (clamped === oldLv) return;
 
       if (clamped > oldLv) {
+        const snapshot = { ...build };
+        let addedPrereq = 0;
+
         if (!areReqsMet(job.id, node)) {
           if (state.autoPrereq) {
-            const added = ensurePrereqs(job, skillId);
-            if (!silent && added > 0) {
-              const info = DATA.skills[skillId] || {};
-              showToast(`已自動補齊「${info.name || skillId}」的前置技能`);
-            }
+            addedPrereq = ensurePrereqs(job, skillId);
           } else {
             if (!silent) showToast('尚未滿足前置技能需求（可開啟上方「自動前置」）');
             return;
           }
         }
-        build[skillId] = clamped;
+
+        // Try target level first; if over cap, clamp to highest affordable level
+        let chosenLv = clamped;
+        build[skillId] = chosenLv;
+        let check = validatePointLimits(job);
+
+        if (!check.ok) {
+          let found = false;
+          for (let tryLv = clamped - 1; tryLv > oldLv; tryLv--) {
+            build[skillId] = tryLv;
+            if (validatePointLimits(job).ok) {
+              chosenLv = tryLv;
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            state.builds[job.id] = snapshot;
+            if (!silent) showToast(check.reason);
+            return;
+          } else if (!silent) {
+            showToast(`點數上限將滿，已自動配到 Lv.${chosenLv}`);
+          }
+        } else if (!silent && addedPrereq > 0) {
+          const info = DATA.skills[skillId] || {};
+          showToast(`已自動補齊「${info.name || skillId}」的前置技能`);
+        }
       } else {
         build[skillId] = clamped;
         const removed = cascadeDependents(job, skillId, clamped);
@@ -1064,7 +1125,7 @@
       }
 
       state.selectedSkillId = skillId;
-      state.previewLv = Math.max(1, build[skillId] || 1);
+      state.previewLv = Math.max(1, getBuild(job.id)[skillId] || 1);
       persist();
       renderAll();
     }
@@ -1397,7 +1458,7 @@
 
       // Points summary (per active stage so Job 50 shows 49 pts directly)
       const pts = getActivePointsDisplay(job);
-      const remain = pts.total - pts.used;
+      const remain = pts.remainOverride !== undefined ? pts.remainOverride : (pts.total - pts.used);
       const pWrap = document.getElementById('pointsSummaryWrap');
       if (pWrap) pWrap.title = pts.title;
       const pLabel = document.getElementById('pointsLabel');
@@ -1405,7 +1466,7 @@
       document.getElementById('pointsUsed').textContent = pts.used;
       document.getElementById('pointsTotal').textContent = pts.total;
       const rBadge = document.getElementById('pointsRemainBadge');
-      rBadge.textContent = remain >= 0 ? `剩 ${remain}` : `超 ${Math.abs(remain)}`;
+      rBadge.textContent = pts.remainLabel ? pts.remainLabel : (remain >= 0 ? `剩 ${remain}` : `超 ${Math.abs(remain)}`);
       rBadge.className = remain >= 0
         ? 'ml-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-semibold'
         : 'ml-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-semibold';
