@@ -161,7 +161,7 @@
     box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16), 0 4px 12px rgba(124, 58, 237, 0.10);
   }
 
-  .lv-seg.filled-purple {
+  .lv-seg.filled-purple .lv-seg-fill {
     background: #7c3aed;
   }
 
@@ -275,31 +275,90 @@
   }
 
   .lv-bar {
-    margin-top: 9px;
+    margin-top: 2px;
     display: flex;
-    gap: 3px;
     width: 100%;
+    align-items: center;
   }
 
   .lv-seg {
     flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: #e2e8f0;
-    transition: background-color 0.15s ease;
+    height: 22px;
+    padding: 0 1.5px;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
     cursor: pointer;
+    position: relative;
   }
 
-  .lv-seg.filled-blue {
+  .lv-seg-fill {
+    display: block;
+    width: 100%;
+    height: 7px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    transition: background-color 0.12s ease, height 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .lv-seg.filled-blue .lv-seg-fill {
     background: var(--blue);
   }
 
-  .lv-seg.filled-orange {
+  .lv-seg.filled-orange .lv-seg-fill {
     background: var(--orange);
   }
 
-  .lv-seg.filled-amber {
+  .lv-seg.filled-amber .lv-seg-fill {
     background: #f59e0b;
+  }
+
+  .lv-seg.hover-preview .lv-seg-fill {
+    height: 10px;
+    background: #93c5fd;
+  }
+
+  .lv-seg.hover-preview.filled-blue .lv-seg-fill,
+  .lv-seg.hover-preview.filled-orange .lv-seg-fill,
+  .lv-seg.hover-preview.filled-purple .lv-seg-fill,
+  .lv-seg.hover-preview.filled-amber .lv-seg-fill {
+    height: 10px;
+    filter: brightness(1.06);
+  }
+
+  .lv-seg:hover .lv-seg-fill,
+  .lv-seg:focus-visible .lv-seg-fill {
+    height: 11px;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+  }
+
+  .lv-seg:focus-visible {
+    outline: none;
+  }
+
+  .lv-seg-tip {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 3px 5px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+    z-index: 20;
+  }
+
+  .lv-seg:hover .lv-seg-tip,
+  .lv-seg:focus-visible .lv-seg-tip {
+    opacity: 1;
   }
 
   .req-row {
@@ -1667,19 +1726,38 @@
           if (node.maxLv > 1) {
             const bar = document.createElement('div');
             bar.className = 'lv-bar';
+            const segEls = [];
             for (let i = 1; i <= node.maxLv; i++) {
-              const seg = document.createElement('div');
+              const seg = document.createElement('button');
+              seg.type = 'button';
               seg.className = 'lv-seg';
               if (i <= lv) {
                 seg.classList.add(isMaxed ? 'filled-orange' : (isTrans ? 'filled-purple' : 'filled-blue'));
               }
-              seg.title = `設為 Lv ${i}`;
+              const fill = document.createElement('span');
+              fill.className = 'lv-seg-fill';
+              const tip = document.createElement('span');
+              tip.className = 'lv-seg-tip';
+              tip.textContent = i === lv ? `降至 ${i - 1}` : `Lv ${i}`;
+              seg.appendChild(fill);
+              seg.appendChild(tip);
+              seg.title = i === lv ? `點擊降至 Lv ${i - 1}` : `設為 Lv ${i}`;
+              seg.setAttribute('aria-label', seg.title);
+              seg.addEventListener('mouseenter', () => {
+                for (let j = 0; j < segEls.length; j++) {
+                  segEls[j].classList.toggle('hover-preview', j < i);
+                }
+              });
               seg.addEventListener('click', (e) => {
                 e.stopPropagation();
                 setSkillLevel(node.id, i === lv ? i - 1 : i);
               });
+              segEls.push(seg);
               bar.appendChild(seg);
             }
+            bar.addEventListener('mouseleave', () => {
+              for (const el of segEls) el.classList.remove('hover-preview');
+            });
             card.appendChild(bar);
           }
 
