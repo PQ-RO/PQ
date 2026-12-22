@@ -61,7 +61,7 @@
     justify-content: center;
     min-width: 100%;
     min-height: 100%;
-    padding: 28px 32px 48px;
+    padding: 14px 20px 24px;
   }
 
   .tree-svg {
@@ -75,19 +75,13 @@
   .tree-grid {
     position: relative;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 36px;
+    display: grid;
+    grid-auto-rows: min-content;
+    column-gap: 22px;
+    row-gap: 7px;
+    align-items: start;
     width: max-content;
     margin: 0 auto;
-  }
-
-  .tree-col {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    width: 212px;
-    flex-shrink: 0;
   }
 
   /* Placeholder spacer to align branches visually like the screenshot */
@@ -101,8 +95,8 @@
     position: relative;
     background: #ffffff;
     border: 1.5px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 13px 14px 12px 16px;
+    border-radius: 11px;
+    padding: 7px 10px 6px 12px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     cursor: pointer;
     transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
@@ -131,6 +125,61 @@
 
   .skill-card.state-quest::before {
     background: #f59e0b;
+  }
+
+  /* 1st job skill distinction (sky theme) & 2nd job skill distinction (emerald theme) */
+  .skill-card.is-first {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+  }
+
+  .skill-card.is-first::before {
+    background: #38bdf8;
+  }
+
+  .skill-card.is-first.state-learned::before {
+    background: #0284c7;
+  }
+
+  .skill-card.is-first.state-maxed::before {
+    background: var(--orange);
+  }
+
+  .skill-card.is-first:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.10);
+  }
+
+  .skill-card.is-first.is-selected {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16), 0 4px 12px rgba(2, 132, 199, 0.10);
+  }
+
+  .skill-card.is-second {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+  }
+
+  .skill-card.is-second::before {
+    background: #4ade80;
+  }
+
+  .skill-card.is-second.state-learned::before {
+    background: #16a34a;
+  }
+
+  .skill-card.is-second.state-maxed::before {
+    background: var(--orange);
+  }
+
+  .skill-card.is-second:hover {
+    border-color: #4ade80;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.10);
+  }
+
+  .skill-card.is-second.is-selected {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16), 0 4px 12px rgba(22, 163, 74, 0.10);
   }
 
   /* Transcendent 2nd job skill distinction (violet theme) */
@@ -198,7 +247,7 @@
   }
 
   .skill-ctrl-row {
-    margin-top: 10px;
+    margin-top: 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -223,8 +272,8 @@
   }
 
   .lv-btn {
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 999px;
     border: 1px solid #cbd5e1;
     background: #ffffff;
@@ -275,7 +324,7 @@
   }
 
   .lv-bar {
-    margin-top: 2px;
+    margin-top: 0px;
     display: flex;
     width: 100%;
     align-items: center;
@@ -283,7 +332,7 @@
 
   .lv-seg {
     flex: 1;
-    height: 22px;
+    height: 16px;
     padding: 0 1.5px;
     border: 0;
     background: transparent;
@@ -296,7 +345,7 @@
   .lv-seg-fill {
     display: block;
     width: 100%;
-    height: 7px;
+    height: 6px;
     border-radius: 4px;
     background: #e2e8f0;
     transition: background-color 0.12s ease, height 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
@@ -362,7 +411,7 @@
   }
 
   .req-row {
-    margin-top: 9px;
+    margin-top: 3px;
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
@@ -371,9 +420,9 @@
   .req-chip {
     font-size: 10.5px;
     font-weight: 600;
-    padding: 2px 7px;
+    padding: 1px 6px;
     border-radius: 6px;
-    line-height: 1.4;
+    line-height: 1.3;
     border: none;
     cursor: pointer;
     transition: filter 0.12s ease, transform 0.1s ease;
@@ -484,7 +533,7 @@
             <select id="prevJobLvSelect" class="bg-white border border-slate-200 rounded px-1 py-0.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-500"></select>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-slate-500 font-medium">Job</span>
+            <span id="curJobLvLabel" class="text-slate-500 font-medium">Job</span>
             <select id="curJobLvSelect" class="bg-white border border-slate-200 rounded px-1 py-0.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-blue-500"></select>
           </div>
           <div class="h-4 w-px bg-slate-300"></div>
@@ -523,6 +572,8 @@
           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></i>已點</span>
           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-[#f06543] inline-block"></i>已滿</span>
           <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></i>任務</span>
+          <span id="firstLegendChip" class="hidden inline-flex items-center gap-1 text-sky-700 font-medium"><i class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></i>一轉</span>
+          <span id="secondLegendChip" class="hidden inline-flex items-center gap-1 text-emerald-700 font-medium"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></i>二轉</span>
           <span id="transLegendChip" class="hidden inline-flex items-center gap-1 text-purple-700 font-medium"><i class="w-2.5 h-2.5 rounded-sm bg-purple-500 inline-block"></i>進階二轉</span>
         </div>
         <div class="flex items-center gap-1 border border-slate-200 rounded-md bg-white p-0.5">
@@ -596,7 +647,7 @@
     const STORAGE_KEY = 'ro_idle_skill_tree_v1';
     let state = {
       jobId: 'dancer',
-      tierKey: 'job', // 'job' | 'base' | 'novice' | 'all' | specific tier
+      tierKey: 'first', // 'first' | 'job' | 'novice' | 'all' | specific tier
       builds: {},     // { [jobId]: { [skillId]: level } }
       jobLvMap: {},   // { [jobId]: { prev: 50, cur: 50 } }
       selectedSkillId: null,
@@ -1003,16 +1054,21 @@
         return tabs;
       }
 
+      const fam = JOB_FAMILIES.find(f => f.ids.includes(job.id));
+      const firstJobId = fam && fam.base && fam.base[0];
+      const firstJobObj = firstJobId ? DATA.jobs.find(j => j.id === firstJobId) : null;
+      const firstLabel = firstJobObj ? `${firstJobObj.name}技能` : '一轉技能';
+
       if (TRANS_SECOND_IDS.has(job.id)) {
         return [
+          { key: 'first', label: firstLabel },
           { key: 'job', label: '二轉＋進階' },
-          { key: 'first', label: '一轉技能' },
           { key: 'all', label: '全部' }
         ];
       }
       return [
+        { key: 'first', label: firstLabel },
         { key: 'job', label: `${job.name}技能` },
-        { key: 'first', label: '一轉技能' },
         { key: 'all', label: '全部' }
       ];
     }
@@ -1404,7 +1460,6 @@
         state.jobId = j.id;
         const tiers = getJobTiers(j);
         state.tierKey = tiers[0].key;
-        if (j.id === 'dancer' || SECOND_JOB_IDS.has(j.id) || TRANS_SECOND_IDS.has(j.id)) state.tierKey = 'job';
         state.selectedSkillId = null;
         state.previewLv = null;
         state.searchQuery = '';
@@ -1523,6 +1578,12 @@
         prevWrap.classList.remove('flex');
       }
 
+      const curLabel = document.getElementById('curJobLvLabel');
+      if (curLabel) {
+        if (TRANS_SECOND_IDS.has(job.id)) curLabel.textContent = '進階二轉';
+        else if (SECOND_JOB_IDS.has(job.id)) curLabel.textContent = '二轉';
+        else curLabel.textContent = 'Job';
+      }
       const curSel = document.getElementById('curJobLvSelect');
       curSel.innerHTML = '';
       for (let lv = 1; lv <= job.maxJobLv; lv++) {
@@ -1548,7 +1609,12 @@
         ? 'ml-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-semibold'
         : 'ml-0.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[11px] font-semibold';
 
+      const firstLegend = document.getElementById('firstLegendChip');
+      const secondLegend = document.getElementById('secondLegendChip');
       const transLegend = document.getElementById('transLegendChip');
+      const showTierColors = isSecondOrTrans(job) && (state.tierKey === 'all' || !!state.searchQuery.trim());
+      if (firstLegend) firstLegend.classList.toggle('hidden', !showTierColors);
+      if (secondLegend) secondLegend.classList.toggle('hidden', !showTierColors);
       if (transLegend) {
         if (TRANS_SECOND_IDS.has(job.id)) transLegend.classList.remove('hidden');
         else transLegend.classList.add('hidden');
@@ -1627,183 +1693,348 @@
       const selParents = new Set(Object.keys((selectedNode && selectedNode.requires) || {}));
       const selChildren = new Set((downMap[state.selectedSkillId] || []).map(x => x.id));
 
-      const { cols, depth } = computeColumns(nodes);
+      // Tidy horizontal branching tree layout (centered left-to-right, rows separated by branch like reference image)
+      const nodeSet = new Set(nodes.map(n => n.id));
+      const nodeMap = {};
+      nodes.forEach(n => { nodeMap[n.id] = n; });
 
-      // Render columns
-      const cardEls = {};
-      cols.forEach((colNodes) => {
-        const colDiv = document.createElement('div');
-        colDiv.className = 'tree-col';
+      // Compute depth (column index)
+      const depth = {};
+      function getDepth(id, stack = new Set()) {
+        if (depth[id] !== undefined) return depth[id];
+        if (stack.has(id)) return 0;
+        stack.add(id);
+        const n = nodeMap[id];
+        const reqs = Object.keys((n && n.requires) || {}).filter(r => nodeSet.has(r));
+        if (reqs.length === 0) depth[id] = 0;
+        else depth[id] = 1 + Math.max(...reqs.map(r => getDepth(r, new Set(stack))));
+        return depth[id];
+      }
+      nodes.forEach(n => getDepth(n.id));
 
-        for (const node of colNodes) {
-          const info = DATA.skills[node.id] || { name: node.id, kind: 'passive', descs: [], sp: [] };
-          const lv = getLv(job.id, node.id);
-          const isQuest = isQuestSkill(node);
-          const isMaxed = lv >= node.maxLv;
-
-          const isTrans = isTransSkill(job, node.id);
-          const card = document.createElement('div');
-          const classes = ['skill-card'];
-          if (isTrans) classes.push('is-trans');
-          if (lv > 0 && isMaxed) classes.push('state-maxed');
-          else if (lv > 0) classes.push('state-learned');
-          else if (isQuest) classes.push('state-quest');
-
-          if (node.id === state.selectedSkillId) classes.push('is-selected');
-          else if (selParents.has(node.id)) classes.push('is-related-parent');
-          else if (selChildren.has(node.id)) classes.push('is-related-child');
-
-          card.className = classes.join(' ');
-          card.dataset.skillId = node.id;
-
-          // Title row with iRO Wiki skill icon
-          const titleDiv = document.createElement('div');
-          titleDiv.className = 'skill-title';
-          const iconEl = createSkillIconEl(node.id, info.name || node.id, 34);
-          if (iconEl) titleDiv.appendChild(iconEl);
-          const nameSpan = document.createElement('span');
-          nameSpan.className = 'truncate min-w-0';
-          nameSpan.textContent = info.name || node.id;
-          titleDiv.appendChild(nameSpan);
-          if (isTrans) {
-            const tBadge = document.createElement('span');
-            tBadge.className = 'ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-200 flex-shrink-0';
-            tBadge.textContent = '進階';
-            titleDiv.appendChild(tBadge);
-          }
-          if (isQuest) {
-            const qBadge = document.createElement('span');
-            qBadge.className = 'ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 flex-shrink-0';
-            qBadge.textContent = '任務';
-            titleDiv.appendChild(qBadge);
-          }
-          card.appendChild(titleDiv);
-
-          // Control row: ID | - Lv/max +
-          const ctrlRow = document.createElement('div');
-          ctrlRow.className = 'skill-ctrl-row';
-
-          const idSpan = document.createElement('span');
-          idSpan.className = 'skill-id';
-          idSpan.title = node.id;
-          idSpan.textContent = shortId(node.id);
-          ctrlRow.appendChild(idSpan);
-
-          const btnGroup = document.createElement('div');
-          btnGroup.className = 'lv-btn-group';
-
-          const minusBtn = document.createElement('button');
-          minusBtn.type = 'button';
-          minusBtn.className = 'lv-btn';
-          minusBtn.textContent = '−';
-          minusBtn.disabled = lv <= 0;
-          minusBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setSkillLevel(node.id, e.shiftKey ? 0 : lv - 1);
-          });
-
-          const lvReadout = document.createElement('div');
-          lvReadout.className = 'lv-readout';
-          lvReadout.innerHTML = `<span class="lv-cur">${lv}</span><span class="lv-max">/${node.maxLv}</span>`;
-
-          const plusBtn = document.createElement('button');
-          plusBtn.type = 'button';
-          plusBtn.className = 'lv-btn';
-          plusBtn.textContent = '+';
-          plusBtn.disabled = lv >= node.maxLv;
-          plusBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            setSkillLevel(node.id, e.shiftKey ? node.maxLv : lv + 1);
-          });
-
-          btnGroup.appendChild(minusBtn);
-          btnGroup.appendChild(lvReadout);
-          btnGroup.appendChild(plusBtn);
-          ctrlRow.appendChild(btnGroup);
-          card.appendChild(ctrlRow);
-
-          // Segmented progress bar (only for maxLv > 1, matching reference image!)
-          if (node.maxLv > 1) {
-            const bar = document.createElement('div');
-            bar.className = 'lv-bar';
-            const segEls = [];
-            for (let i = 1; i <= node.maxLv; i++) {
-              const seg = document.createElement('button');
-              seg.type = 'button';
-              seg.className = 'lv-seg';
-              if (i <= lv) {
-                seg.classList.add(isMaxed ? 'filled-orange' : (isTrans ? 'filled-purple' : 'filled-blue'));
-              }
-              const fill = document.createElement('span');
-              fill.className = 'lv-seg-fill';
-              const tip = document.createElement('span');
-              tip.className = 'lv-seg-tip';
-              tip.textContent = i === lv ? `降至 ${i - 1}` : `Lv ${i}`;
-              seg.appendChild(fill);
-              seg.appendChild(tip);
-              seg.title = i === lv ? `點擊降至 Lv ${i - 1}` : `設為 Lv ${i}`;
-              seg.setAttribute('aria-label', seg.title);
-              seg.addEventListener('mouseenter', () => {
-                for (let j = 0; j < segEls.length; j++) {
-                  segEls[j].classList.toggle('hover-preview', j < i);
-                }
-              });
-              seg.addEventListener('click', (e) => {
-                e.stopPropagation();
-                setSkillLevel(node.id, i === lv ? i - 1 : i);
-              });
-              segEls.push(seg);
-              bar.appendChild(seg);
-            }
-            bar.addEventListener('mouseleave', () => {
-              for (const el of segEls) el.classList.remove('hover-preview');
-            });
-            card.appendChild(bar);
-          }
-
-          // Prerequisites chips
-          const reqs = Object.entries(node.requires || {});
-          if (reqs.length > 0 || isQuest) {
-            const reqRow = document.createElement('div');
-            reqRow.className = 'req-row';
-            if (isQuest) {
-              const qChip = document.createElement('span');
-              qChip.className = 'req-chip quest';
-              qChip.textContent = `任務 Job Lv ${node.questJobLv}`;
-              reqRow.appendChild(qChip);
-            }
-            for (const [reqId, reqLv] of reqs) {
-              const rInfo = DATA.skills[reqId] || { name: reqId };
-              const met = getLv(job.id, reqId) >= reqLv;
-              const chip = document.createElement('button');
-              chip.type = 'button';
-              chip.className = `req-chip ${met ? 'met' : 'unmet'}`;
-              chip.textContent = `${rInfo.name} ${reqLv}`;
-              chip.title = `跳至前置技能：${rInfo.name} (需要 Lv ${reqLv})`;
-              chip.addEventListener('click', (e) => {
-                e.stopPropagation();
-                focusSkill(reqId);
-              });
-              reqRow.appendChild(chip);
-            }
-            card.appendChild(reqRow);
-          }
-
-          // Card click selects & inspects skill
-          card.addEventListener('click', () => {
-            state.selectedSkillId = node.id;
-            state.previewLv = Math.max(1, getLv(job.id, node.id) || 1);
-            renderTree();
-            renderInspector();
-          });
-
-          colDiv.appendChild(card);
-          cardEls[node.id] = card;
+      // Count children/descendants for sorting branches cleanly
+      const allChildren = {};
+      nodes.forEach(n => { allChildren[n.id] = []; });
+      nodes.forEach(n => {
+        for (const r of Object.keys(n.requires || {})) {
+          if (nodeSet.has(r) && allChildren[r]) allChildren[r].push(n.id);
         }
-        grid.appendChild(colDiv);
       });
 
-      // Apply zoom before measuring connectors? We measure unscaled inside treeStage!
+      const descMemo = {};
+      function descCount(id, seen = new Set()) {
+        if (descMemo[id] !== undefined) return descMemo[id];
+        if (seen.has(id)) return 0;
+        seen.add(id);
+        let cnt = 0;
+        for (const ch of (allChildren[id] || [])) {
+          cnt += 1 + descCount(ch, new Set(seen));
+        }
+        descMemo[id] = cnt;
+        return cnt;
+      }
+
+      // Assign each node one primary parent (highest-depth prereq; tie-break by largest branch, then id)
+      const treeChildren = {};
+      const primaryParent = {};
+      nodes.forEach(n => { treeChildren[n.id] = []; });
+      nodes.forEach(n => {
+        const reqs = Object.keys(n.requires || {}).filter(r => nodeSet.has(r));
+        if (reqs.length === 0) {
+          primaryParent[n.id] = null;
+          return;
+        }
+        reqs.sort((a, b) => {
+          if (depth[b] !== depth[a]) return depth[b] - depth[a];
+          if (descCount(b) !== descCount(a)) return descCount(b) - descCount(a);
+          return a.localeCompare(b);
+        });
+        const p = reqs[0];
+        primaryParent[n.id] = p;
+        treeChildren[p].push(n.id);
+      });
+
+      function getTierRank(n) {
+        if (isTransSkill(job, n.id)) return 2;
+        return getSkillTierKey(job, n.id) === 'first' ? 0 : 1;
+      }
+
+      // Sort sibling children: leaf/shorter branch stays on parent's top row first, deeper branches expand down
+      nodes.forEach(n => {
+        treeChildren[n.id].sort((a, b) => {
+          const ra = getTierRank(nodeMap[a]);
+          const rb = getTierRank(nodeMap[b]);
+          if (ra !== rb) return ra - rb;
+          const da = descCount(a);
+          const db = descCount(b);
+          if (da !== db) return da - db;
+          const qa = isQuestSkill(nodeMap[a]) ? 1 : 0;
+          const qb = isQuestSkill(nodeMap[b]) ? 1 : 0;
+          if (qa !== qb) return qa - qb;
+          return a.localeCompare(b);
+        });
+      });
+
+      // Sort roots: connected branches first (largest first, non-quest first), standalone nodes after
+      const roots = nodes.filter(n => primaryParent[n.id] === null);
+      const branchRoots = roots.filter(n => treeChildren[n.id].length > 0);
+      const soloRoots = roots.filter(n => treeChildren[n.id].length === 0);
+
+      branchRoots.sort((a, b) => {
+        const ra = getTierRank(a);
+        const rb = getTierRank(b);
+        if (ra !== rb) return ra - rb;
+        const qa = isQuestSkill(a) ? 1 : 0;
+        const qb = isQuestSkill(b) ? 1 : 0;
+        if (qa !== qb) return qa - qb;
+        const da = descCount(a.id);
+        const db = descCount(b.id);
+        if (da !== db) return db - da;
+        return a.id.localeCompare(b.id);
+      });
+
+      soloRoots.sort((a, b) => {
+        const ra = getTierRank(a);
+        const rb = getTierRank(b);
+        if (ra !== rb) return ra - rb;
+        const qa = isQuestSkill(a) ? 1 : 0;
+        const qb = isQuestSkill(b) ? 1 : 0;
+        if (qa !== qb) return qa - qb;
+        return a.id.localeCompare(b.id);
+      });
+
+      // Assign (col, row) positions: first child stays on parent's row; siblings flow downward
+      const placement = {};
+      let nextRow = 0;
+
+      function placeSubtree(id, startRow) {
+        placement[id] = { col: depth[id], row: startRow };
+        const kids = treeChildren[id] || [];
+        if (kids.length === 0) {
+          return startRow + 1;
+        }
+        let curRow = startRow;
+        for (const kid of kids) {
+          curRow = placeSubtree(kid, curRow);
+        }
+        return curRow;
+      }
+
+      for (const r of branchRoots) {
+        nextRow = placeSubtree(r.id, nextRow);
+      }
+
+      const maxTreeCol = Math.max(0, ...Object.values(placement).map(p => p.col));
+      const soloPerRow = Math.max(3, Math.min(5, maxTreeCol + 1));
+      soloRoots.forEach((n, idx) => {
+        const c = idx % soloPerRow;
+        const r = nextRow + Math.floor(idx / soloPerRow);
+        placement[n.id] = { col: c, row: r };
+      });
+
+      const totalCols = Math.max(1, ...Object.values(placement).map(p => p.col + 1));
+      grid.style.gridTemplateColumns = `repeat(${totalCols}, 204px)`;
+
+      const cardEls = {};
+      // Render in stable row/col order
+      const orderedNodes = [...nodes].sort((a, b) => {
+        const pa = placement[a.id], pb = placement[b.id];
+        if (pa.row !== pb.row) return pa.row - pb.row;
+        return pa.col - pb.col;
+      });
+
+      for (const node of orderedNodes) {
+        const info = DATA.skills[node.id] || { name: node.id, kind: 'passive', descs: [], sp: [] };
+        const lv = getLv(job.id, node.id);
+        const isQuest = isQuestSkill(node);
+        const isMaxed = lv >= node.maxLv;
+
+        const isTrans = isTransSkill(job, node.id);
+        const isMixedView = isSecondOrTrans(job) && (state.tierKey === 'all' || !!state.searchQuery.trim());
+        const nodeTier = getSkillTierKey(job, node.id);
+        const isFirstCard = isMixedView && nodeTier === 'first';
+        const isSecondCard = isMixedView && nodeTier === 'job' && !isTrans;
+        const card = document.createElement('div');
+        const classes = ['skill-card'];
+        if (isTrans) classes.push('is-trans');
+        else if (isFirstCard) classes.push('is-first');
+        else if (isSecondCard) classes.push('is-second');
+        if (lv > 0 && isMaxed) classes.push('state-maxed');
+        else if (lv > 0) classes.push('state-learned');
+        else if (isQuest) classes.push('state-quest');
+
+        if (node.id === state.selectedSkillId) classes.push('is-selected');
+        else if (selParents.has(node.id)) classes.push('is-related-parent');
+        else if (selChildren.has(node.id)) classes.push('is-related-child');
+
+        card.className = classes.join(' ');
+        card.dataset.skillId = node.id;
+        card.style.gridColumn = `${placement[node.id].col + 1}`;
+        card.style.gridRow = `${placement[node.id].row + 1}`;
+
+        // Title row with iRO Wiki skill icon
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'skill-title';
+        const iconEl = createSkillIconEl(node.id, info.name || node.id, 26);
+        if (iconEl) titleDiv.appendChild(iconEl);
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'truncate min-w-0';
+        nameSpan.textContent = info.name || node.id;
+        titleDiv.appendChild(nameSpan);
+        if (isTrans) {
+          const tBadge = document.createElement('span');
+          tBadge.className = 'ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 border border-purple-200 flex-shrink-0';
+          tBadge.textContent = '進階';
+          titleDiv.appendChild(tBadge);
+        } else if (isFirstCard) {
+          const fBadge = document.createElement('span');
+          fBadge.className = 'ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 border border-sky-200 flex-shrink-0';
+          fBadge.textContent = '一轉';
+          titleDiv.appendChild(fBadge);
+        } else if (isSecondCard) {
+          const sBadge = document.createElement('span');
+          sBadge.className = 'ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200 flex-shrink-0';
+          sBadge.textContent = '二轉';
+          titleDiv.appendChild(sBadge);
+        }
+        if (isQuest) {
+          const qBadge = document.createElement('span');
+          qBadge.className = 'ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 flex-shrink-0';
+          qBadge.textContent = '任務';
+          titleDiv.appendChild(qBadge);
+        }
+        card.appendChild(titleDiv);
+
+        // Control row: ID | - Lv/max +
+        const ctrlRow = document.createElement('div');
+        ctrlRow.className = 'skill-ctrl-row';
+
+        const idSpan = document.createElement('span');
+        idSpan.className = 'skill-id';
+        idSpan.title = node.id;
+        idSpan.textContent = shortId(node.id);
+        ctrlRow.appendChild(idSpan);
+
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'lv-btn-group';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.className = 'lv-btn';
+        minusBtn.textContent = '−';
+        minusBtn.disabled = lv <= 0;
+        minusBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSkillLevel(node.id, e.shiftKey ? 0 : lv - 1);
+        });
+
+        const lvReadout = document.createElement('div');
+        lvReadout.className = 'lv-readout';
+        lvReadout.innerHTML = `<span class="lv-cur">${lv}</span><span class="lv-max">/${node.maxLv}</span>`;
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.className = 'lv-btn';
+        plusBtn.textContent = '+';
+        plusBtn.disabled = lv >= node.maxLv;
+        plusBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSkillLevel(node.id, e.shiftKey ? node.maxLv : lv + 1);
+        });
+
+        btnGroup.appendChild(minusBtn);
+        btnGroup.appendChild(lvReadout);
+        btnGroup.appendChild(plusBtn);
+        ctrlRow.appendChild(btnGroup);
+        card.appendChild(ctrlRow);
+
+        // Segmented progress bar (only for maxLv > 1)
+        if (node.maxLv > 1) {
+          const bar = document.createElement('div');
+          bar.className = 'lv-bar';
+          const segEls = [];
+          for (let i = 1; i <= node.maxLv; i++) {
+            const seg = document.createElement('button');
+            seg.type = 'button';
+            seg.className = 'lv-seg';
+            if (i <= lv) {
+              seg.classList.add(isMaxed ? 'filled-orange' : (isTrans ? 'filled-purple' : 'filled-blue'));
+            }
+            const fill = document.createElement('span');
+            fill.className = 'lv-seg-fill';
+            const tip = document.createElement('span');
+            tip.className = 'lv-seg-tip';
+            tip.textContent = i === lv ? `降至 ${i - 1}` : `Lv ${i}`;
+            seg.appendChild(fill);
+            seg.appendChild(tip);
+            seg.title = i === lv ? `點擊降至 Lv ${i - 1}` : `設為 Lv ${i}`;
+            seg.setAttribute('aria-label', seg.title);
+            seg.addEventListener('mouseenter', () => {
+              for (let j = 0; j < segEls.length; j++) {
+                segEls[j].classList.toggle('hover-preview', j < i);
+              }
+            });
+            seg.addEventListener('click', (e) => {
+              e.stopPropagation();
+              setSkillLevel(node.id, i === lv ? i - 1 : i);
+            });
+            segEls.push(seg);
+            bar.appendChild(seg);
+          }
+          bar.addEventListener('mouseleave', () => {
+            for (const el of segEls) el.classList.remove('hover-preview');
+          });
+          card.appendChild(bar);
+        }
+
+        // Prerequisites chips
+        const reqs = Object.entries(node.requires || {});
+        if (reqs.length > 0 || isQuest || typeof node.minJobLv === 'number') {
+          const reqRow = document.createElement('div');
+          reqRow.className = 'req-row';
+          if (isQuest) {
+            const qChip = document.createElement('span');
+            qChip.className = 'req-chip quest';
+            qChip.textContent = `任務 Job Lv ${node.questJobLv}`;
+            reqRow.appendChild(qChip);
+          }
+          if (typeof node.minJobLv === 'number') {
+            const mChip = document.createElement('span');
+            const mMet = getJobLvConfig(job).cur >= node.minJobLv;
+            mChip.className = `req-chip ${mMet ? 'met' : 'unmet'}`;
+            mChip.textContent = `Job ${node.minJobLv}`;
+            reqRow.appendChild(mChip);
+          }
+          for (const [reqId, reqLv] of reqs) {
+            const rInfo = DATA.skills[reqId] || { name: reqId };
+            const met = getLv(job.id, reqId) >= reqLv;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = `req-chip ${met ? 'met' : 'unmet'}`;
+            chip.textContent = `${rInfo.name} ${reqLv}`;
+            chip.title = `跳至前置技能：${rInfo.name} (需要 Lv ${reqLv})`;
+            chip.addEventListener('click', (e) => {
+              e.stopPropagation();
+              focusSkill(reqId);
+            });
+            reqRow.appendChild(chip);
+          }
+          card.appendChild(reqRow);
+        }
+
+        // Card click selects & inspects skill
+        card.addEventListener('click', () => {
+          state.selectedSkillId = node.id;
+          state.previewLv = Math.max(1, getLv(job.id, node.id) || 1);
+          renderTree();
+          renderInspector();
+        });
+
+        grid.appendChild(card);
+        cardEls[node.id] = card;
+      }
+
+      // Apply zoom before measuring connectors
       const zoomWrap = document.getElementById('treeZoomWrap');
       zoomWrap.style.transform = `scale(${state.zoom})`;
 
@@ -2095,7 +2326,13 @@
           <div>
             <div class="flex flex-wrap items-center gap-1.5 mb-2">
               <span class="kind-pill ${kindMeta.cls}">${kindMeta.label}</span>
-              ${isTransSkill(job, node.id) ? `<span class="kind-pill bg-purple-100 text-purple-700">進階二轉技能</span>` : ''}
+              ${isTransSkill(job, node.id)
+                ? `<span class="kind-pill bg-purple-100 text-purple-700">進階二轉技能</span>`
+                : (isSecondOrTrans(job) && getSkillTierKey(job, node.id) === 'first'
+                    ? `<span class="kind-pill bg-sky-100 text-sky-700">一轉技能</span>`
+                    : (isSecondOrTrans(job) && getSkillTierKey(job, node.id) === 'job'
+                        ? `<span class="kind-pill bg-emerald-100 text-emerald-700">二轉技能</span>`
+                        : ''))}
               ${isQuest ? `<span class="kind-pill bg-amber-100 text-amber-800">任務技能 · Job Lv ${node.questJobLv}（不扣點）</span>` : ''}
               ${Array.isArray(node.questOneOf) && node.questOneOf.length ? `<span class="kind-pill bg-amber-100 text-amber-900">四選一</span>` : ''}
               ${typeof node.minJobLv === 'number' ? `<span class="kind-pill ${minLvUnmet ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">需 Job Lv ${node.minJobLv}</span>` : ''}
