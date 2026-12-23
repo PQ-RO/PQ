@@ -484,47 +484,85 @@
     display: none;
   }
 
-  @media (max-width: 1024px) {
+  @media (max-width: 768px) {
     .app-layout {
       flex-direction: column;
     }
+    #treeScroll {
+      padding-bottom: 68px;
+    }
     .inspector-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
       width: 100% !important;
       border-left: none !important;
-      border-top: 1px solid #e2e8f0;
-      max-height: 36vh;
-      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      border-top: 2px solid #cbd5e1;
+      border-radius: 16px 16px 0 0;
+      max-height: 44dvh;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: #ffffff;
+      box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.14);
       transition: max-height 0.2s ease;
     }
     .inspector-panel.mobile-collapsed {
-      max-height: 48px;
+      max-height: 60px;
     }
     .inspector-panel.mobile-collapsed #inspectorBody {
       display: none;
     }
     .inspector-mobile-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      min-height: 46px;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px 14px 9px;
+      min-height: 54px;
       background: #ffffff;
-      border-bottom: 1px solid #f1f5f9;
+      border-radius: 14px 14px 0 0;
+      border-bottom: 1px solid #e2e8f0;
       flex-shrink: 0;
       cursor: pointer;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .inspector-panel.mobile-collapsed .inspector-mobile-bar {
       border-bottom: none;
     }
+    .mobile-handle-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin: 0 auto;
+      padding: 1px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #2563eb;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .mobile-handle-tri {
+      display: inline-block;
+      font-size: 12px;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .inspector-panel:not(.mobile-collapsed) .mobile-handle-tri {
+      transform: rotate(180deg);
+    }
     #inspectorBody {
       padding: 12px 14px !important;
+      max-height: calc(44dvh - 58px);
     }
   }
 </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden bg-slate-50">
+<body class="h-screen flex flex-col overflow-hidden bg-slate-50" style="height: 100dvh;">
 
   <!-- Top Header -->
   <header class="flex-shrink-0 bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 z-30">
@@ -632,11 +670,14 @@
     <!-- Right Inspector Panel -->
     <aside id="inspectorPanel" class="inspector-panel mobile-collapsed w-80 lg:w-96 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden">
       <button id="inspectorMobileBar" type="button" class="inspector-mobile-bar w-full text-left" aria-expanded="false">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="mobileInspName" class="text-sm font-bold text-slate-900 truncate">尚未選擇技能</span>
-          <span id="mobileInspLv" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 tabular-nums flex-shrink-0">0/0</span>
+        <div class="mobile-handle-tab">
+          <span class="mobile-handle-tri" aria-hidden="true">▲</span>
+          <span id="mobileInspToggleText">點此展開技能詳情</span>
         </div>
-        <span id="mobileInspToggleText" class="text-xs font-semibold text-blue-600 flex-shrink-0 whitespace-nowrap">詳情 ▲</span>
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <span id="mobileInspName" class="text-sm font-bold text-slate-900 truncate">尚未選擇技能</span>
+          <span id="mobileInspLv" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 tabular-nums flex-shrink-0">0/0</span>
+        </div>
       </button>
       <div id="inspectorBody" class="flex-1 overflow-y-auto p-4 sm:p-5"></div>
     </aside>
@@ -2612,7 +2653,7 @@
       inspectorMobileBar.addEventListener('click', () => {
         const collapsed = inspectorPanelEl.classList.toggle('mobile-collapsed');
         inspectorMobileBar.setAttribute('aria-expanded', String(!collapsed));
-        if (mobileInspToggleText) mobileInspToggleText.textContent = collapsed ? '詳情 ▲' : '收合 ▼';
+        if (mobileInspToggleText) mobileInspToggleText.textContent = collapsed ? '點此展開技能詳情' : '點此收合';
       });
     }
 
