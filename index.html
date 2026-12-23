@@ -2676,26 +2676,102 @@
       showToast(`已重設「${job.name}」的所有配點`);
     });
 
-    // Share URL Encoder & Decoder (#b=<jobId>.<prev>.<cur>.<skillId>:<lv>,...)
+    // Ultra-compact Share URL Encoder & Decoder
+    // Packs [jobIdx(1B), prevLv(1B), curLv(1B), nibble-packed skill levels(4 bits each)] -> base64url (#s=...)
+    const SHARE_BASE_URL = 'https://pq-ro.github.io/PQ/';
+
+    function bytesToBase64Url(bytes) {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToBytes(str) {
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+      const bin = atob(b64 + pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
     function buildShareUrl() {
       const job = getCurrentJob();
+      const jobIdx = Math.max(0, DATA.jobs.findIndex(j => j.id === job.id));
       const cfg = getJobLvConfig(job);
       const build = getBuild(job.id);
-      const pairs = [];
-      for (const node of job.skillTree) {
-        if (!isNoviceJob(job) && isNoviceSkill(node.id) && !isQuestSkill(node)) continue;
-        const lv = build[node.id] || 0;
-        if (lv > 0) pairs.push(`${node.id}:${lv}`);
+      const tree = job.skillTree || [];
+      let skillCount = 0;
+
+      // Trim trailing zero skill levels to make the code even shorter
+      let lastNonZero = -1;
+      const levels = tree.map((node, idx) => {
+        const isAutoNovice = !isNoviceJob(job) && isNoviceSkill(node.id) && !isQuestSkill(node);
+        const lv = isAutoNovice ? 0 : Math.max(0, Math.min(15, build[node.id] || 0));
+        if (lv > 0) {
+          skillCount++;
+          lastNonZero = idx;
+        }
+        return lv;
+      });
+
+      const packedLen = lastNonZero >= 0 ? Math.ceil((lastNonZero + 1) / 2) : 0;
+      const bytes = new Uint8Array(3 + packedLen);
+      bytes[0] = jobIdx & 0xff;
+      bytes[1] = Math.max(1, Math.min(255, cfg.prev)) & 0xff;
+      bytes[2] = Math.max(1, Math.min(255, cfg.cur)) & 0xff;
+
+      for (let i = 0; i <= lastNonZero; i += 2) {
+        const hi = levels[i] & 0x0f;
+        const lo = (i + 1 <= lastNonZero ? levels[i + 1] : 0) & 0x0f;
+        bytes[3 + (i >> 1)] = (hi << 4) | lo;
       }
-      const hashVal = `b=${encodeURIComponent(job.id)}.${cfg.prev}.${cfg.cur}.${pairs.join(',')}`;
-      const SHARE_BASE_URL = 'https://pq-ro.github.io/PQ/';
-      const baseUrl = SHARE_BASE_URL;
-      return { url: `${baseUrl}#${hashVal}`, skillCount: pairs.length };
+
+      const code = bytesToBase64Url(bytes);
+      return { url: `${SHARE_BASE_URL}#s=${code}`, skillCount };
     }
 
     function applyBuildFromHash() {
       try {
         const rawHash = (window.location.hash || '').replace(/^#/, '');
+
+        // Compact binary base64url format (#s=...)
+        if (rawHash.startsWith('s=')) {
+          const bytes = base64UrlToBytes(rawHash.slice(2));
+          if (bytes.length < 3) return false;
+          const job = DATA.jobs[bytes[0]];
+          if (!job) return false;
+
+          const prevLv = Math.max(1, Math.min(50, bytes[1] || (isSecondOrTrans(job) ? 50 : 10)));
+          const curLv = Math.max(1, Math.min(job.maxJobLv, bytes[2] || job.maxJobLv));
+          const tree = job.skillTree || [];
+          const nextBuild = {};
+
+          for (let bi = 3; bi < bytes.length; bi++) {
+            const b = bytes[bi];
+            const idx1 = (bi - 3) * 2;
+            const idx2 = idx1 + 1;
+            const lv1 = (b >> 4) & 0x0f;
+            const lv2 = b & 0x0f;
+            if (idx1 < tree.length && lv1 > 0) {
+              nextBuild[tree[idx1].id] = Math.min(tree[idx1].maxLv, lv1);
+            }
+            if (idx2 < tree.length && lv2 > 0) {
+              nextBuild[tree[idx2].id] = Math.min(tree[idx2].maxLv, lv2);
+            }
+          }
+
+          state.jobId = job.id;
+          state.jobLvMap[job.id] = { prev: prevLv, cur: curLv };
+          state.builds[job.id] = nextBuild;
+          ensureNoviceMaxed(job);
+          state.tierKey = isSecondOrTrans(job) ? 'all' : (getJobTiers(job)[0]?.key || 'all');
+          state.selectedSkillId = null;
+          persist();
+          return job.name;
+        }
+
+        // Backward compatibility for legacy #b=... links
         if (!rawHash.startsWith('b=')) return false;
         const encoded = rawHash.slice(2);
         const parts = encoded.split('.');
