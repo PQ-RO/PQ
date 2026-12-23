@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -553,6 +554,7 @@
         </label>
 
         <!-- Action Buttons -->
+        <button id="undoBtn" type="button" disabled title="返回上一步（Ctrl+Z）" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">↩ 上一步</button>
         <button id="copyBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">複製配點</button>
         <button id="exportModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">匯出/匯入</button>
         <button id="resetBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition">重設</button>
@@ -670,6 +672,49 @@
         if (typeof saved.autoPrereq === 'boolean') state.autoPrereq = saved.autoPrereq;
       }
     } catch (e) {}
+
+    // Per-job undo history stack (max 50 steps each)
+    const MAX_UNDO_STEPS = 50;
+    const undoStacks = {}; // { [jobId]: Array<{ build: object, selectedSkillId: string|null }> }
+
+    function pushUndoSnapshot(jobId, buildSnapshot) {
+      if (!undoStacks[jobId]) undoStacks[jobId] = [];
+      undoStacks[jobId].push({
+        build: { ...buildSnapshot },
+        selectedSkillId: state.selectedSkillId
+      });
+      if (undoStacks[jobId].length > MAX_UNDO_STEPS) {
+        undoStacks[jobId].shift();
+      }
+    }
+
+    function updateUndoButton() {
+      const btn = document.getElementById('undoBtn');
+      if (!btn) return;
+      const job = getCurrentJob();
+      const count = (undoStacks[job.id] && undoStacks[job.id].length) || 0;
+      btn.disabled = count === 0;
+      btn.title = count > 0 ? `返回上一步（剩餘 ${count} 步 · Ctrl+Z）` : '目前沒有可復原的操作（Ctrl+Z）';
+    }
+
+    function undoLastAction() {
+      const job = getCurrentJob();
+      const stack = undoStacks[job.id];
+      if (!stack || stack.length === 0) {
+        showToast('目前沒有可復原的操作');
+        return;
+      }
+      const prev = stack.pop();
+      state.builds[job.id] = { ...prev.build };
+      ensureNoviceMaxed(job);
+      if (prev.selectedSkillId) {
+        state.selectedSkillId = prev.selectedSkillId;
+        state.previewLv = Math.max(1, getLv(job.id, prev.selectedSkillId) || 1);
+      }
+      persist();
+      renderAll();
+      showToast(`已回到上一步（剩餘 ${stack.length} 步）`);
+    }
 
     function persist() {
       try {
@@ -1191,6 +1236,7 @@
       const clamped = Math.max(0, Math.min(node.maxLv, targetLv));
       const oldLv = build[skillId] || 0;
       if (clamped === oldLv) return;
+      const beforeUndoSnapshot = { ...build };
 
       if (clamped > oldLv) {
         const cfg = getJobLvConfig(job);
@@ -1257,6 +1303,7 @@
         }
       }
 
+      pushUndoSnapshot(job.id, beforeUndoSnapshot);
       state.selectedSkillId = skillId;
       state.previewLv = Math.max(1, getBuild(job.id)[skillId] || 1);
       persist();
@@ -1622,6 +1669,7 @@
 
       document.getElementById('autoPrereqToggle').checked = state.autoPrereq;
       document.getElementById('zoomLabel').textContent = Math.round(state.zoom * 100) + '%';
+      updateUndoButton();
     }
 
     function renderTierTabs() {
@@ -2514,12 +2562,24 @@
       renderTree();
     });
 
+    document.getElementById('undoBtn').addEventListener('click', undoLastAction);
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        undoLastAction();
+      }
+    });
+
     document.getElementById('copyBuildBtn').addEventListener('click', () => {
       copyText(buildSummaryText(), '已複製配點文字到剪貼簿');
     });
 
     document.getElementById('resetBuildBtn').addEventListener('click', () => {
       const job = getCurrentJob();
+      pushUndoSnapshot(job.id, getBuild(job.id));
       state.builds[job.id] = {};
       ensureNoviceMaxed(job);
       persist();
@@ -2609,3 +2669,4 @@
   </script>
 </body>
 </html>
+```
