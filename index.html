@@ -624,7 +624,7 @@
         <!-- Action Buttons -->
         <button id="undoBtn" type="button" disabled title="返回上一步（Ctrl+Z）" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed">↩ 上一步</button>
         <button id="copyBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">複製配點</button>
-        <button id="exportModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">匯出/匯入</button>
+        <button id="exportModalBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700 transition">分享網址</button>
         <button id="resetBuildBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition">重設</button>
       </div>
     </div>
@@ -683,30 +683,24 @@
     </aside>
   </div>
 
-  <!-- Export / Import Modal -->
+  <!-- Share URL Modal -->
   <div id="ioModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-        <h2 class="text-base font-bold text-slate-900">匯出 / 匯入配點</h2>
+        <h2 class="text-base font-bold text-slate-900">分享配點網址</h2>
         <button id="closeIoModalBtn" type="button" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 text-lg leading-none">×</button>
       </div>
       <div class="p-5 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">目前職業配點 JSON（可複製分享或貼上還原）</label>
-          <textarea id="ioTextarea" rows="7" class="w-full p-3 text-xs font-mono rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
+          <label for="ioTextarea" class="block text-xs font-semibold text-slate-600 mb-1.5">打開此網址即可直接還原目前的職業、等級與配點狀態</label>
+          <textarea id="ioTextarea" rows="4" readonly class="w-full p-3 text-xs font-mono rounded-lg border border-slate-200 bg-slate-50 text-slate-700 break-all focus:outline-none focus:ring-2 focus:ring-blue-500/30"></textarea>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <button id="copyJsonBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">複製 JSON</button>
-            <button id="applyImportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white transition">套用匯入</button>
-          </div>
-          <label class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer transition">
-            <span>載入外部技能資料 JSON</span>
-            <input id="uploadSourceJson" type="file" accept=".json,application/json" class="hidden" />
-          </label>
+        <div class="flex items-center justify-between gap-2">
+          <button id="copyJsonBtn" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white transition">複製網址</button>
+          <span id="shareUrlStats" class="text-[11px] font-medium text-slate-500 tabular-nums"></span>
         </div>
         <p class="text-[11px] text-slate-500 leading-relaxed">
-          資料來源：<span id="ioSourceInfo" class="font-medium text-slate-700"></span>。若官方資訊站更新，可直接上傳新的 JSON 檔即時切換。
+          資料來源：<span id="ioSourceInfo" class="font-medium text-slate-700"></span>
         </p>
       </div>
     </div>
@@ -2682,73 +2676,87 @@
       showToast(`已重設「${job.name}」的所有配點`);
     });
 
-    // Export / Import Modal
-    const ioModal = document.getElementById('ioModal');
-    const ioTextarea = document.getElementById('ioTextarea');
-    document.getElementById('exportModalBtn').addEventListener('click', () => {
+    // Share URL Encoder & Decoder (#b=<jobId>.<prev>.<cur>.<skillId>:<lv>,...)
+    function buildShareUrl() {
       const job = getCurrentJob();
       const cfg = getJobLvConfig(job);
-      const payload = {
-        jobId: job.id,
-        jobLv: cfg,
-        skills: getBuild(job.id)
-      };
-      ioTextarea.value = JSON.stringify(payload, null, 2);
+      const build = getBuild(job.id);
+      const pairs = [];
+      for (const node of job.skillTree) {
+        if (!isNoviceJob(job) && isNoviceSkill(node.id) && !isQuestSkill(node)) continue;
+        const lv = build[node.id] || 0;
+        if (lv > 0) pairs.push(`${node.id}:${lv}`);
+      }
+      const hashVal = `b=${encodeURIComponent(job.id)}.${cfg.prev}.${cfg.cur}.${pairs.join(',')}`;
+      const SHARE_BASE_URL = 'https://pq-ro.github.io/PQ/';
+      const baseUrl = SHARE_BASE_URL;
+      return { url: `${baseUrl}#${hashVal}`, skillCount: pairs.length };
+    }
+
+    function applyBuildFromHash() {
+      try {
+        const rawHash = (window.location.hash || '').replace(/^#/, '');
+        if (!rawHash.startsWith('b=')) return false;
+        const encoded = rawHash.slice(2);
+        const parts = encoded.split('.');
+        if (parts.length < 3) return false;
+        const jobId = decodeURIComponent(parts[0]);
+        const job = DATA.jobs.find(j => j.id === jobId);
+        if (!job) return false;
+
+        const prevLv = Math.max(1, Math.min(50, parseInt(parts[1], 10) || (isSecondOrTrans(job) ? 50 : 10)));
+        const curLv = Math.max(1, Math.min(job.maxJobLv, parseInt(parts[2], 10) || job.maxJobLv));
+
+        const treeMap = getJobTreeMap(job);
+        const nextBuild = {};
+        if (parts[3]) {
+          for (const item of parts[3].split(',')) {
+            if (!item) continue;
+            const segs = item.split(':');
+            if (segs.length !== 2) continue;
+            const sid = decodeURIComponent(segs[0]);
+            const lv = parseInt(segs[1], 10);
+            const node = treeMap[sid];
+            if (node && Number.isFinite(lv) && lv > 0) {
+              nextBuild[sid] = Math.min(node.maxLv, lv);
+            }
+          }
+        }
+
+        state.jobId = job.id;
+        state.jobLvMap[job.id] = { prev: prevLv, cur: curLv };
+        state.builds[job.id] = nextBuild;
+        ensureNoviceMaxed(job);
+        state.tierKey = isSecondOrTrans(job) ? 'all' : (getJobTiers(job)[0]?.key || 'all');
+        state.selectedSkillId = null;
+        persist();
+        return job.name;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Share URL Modal
+    const ioModal = document.getElementById('ioModal');
+    const ioTextarea = document.getElementById('ioTextarea');
+    const shareUrlStats = document.getElementById('shareUrlStats');
+    document.getElementById('exportModalBtn').addEventListener('click', () => {
+      const job = getCurrentJob();
+      const { url, skillCount } = buildShareUrl();
+      ioTextarea.value = url;
+      if (shareUrlStats) {
+        shareUrlStats.textContent = `${job.name} · 已含 ${skillCount} 項已配技能`;
+      }
       ioModal.classList.remove('hidden');
+      ioTextarea.focus();
+      ioTextarea.select();
     });
     document.getElementById('closeIoModalBtn').addEventListener('click', () => ioModal.classList.add('hidden'));
     ioModal.addEventListener('click', (e) => {
       if (e.target === ioModal) ioModal.classList.add('hidden');
     });
     document.getElementById('copyJsonBtn').addEventListener('click', () => {
-      copyText(ioTextarea.value, '已複製配點 JSON');
-    });
-    document.getElementById('applyImportBtn').addEventListener('click', () => {
-      try {
-        const parsed = JSON.parse(ioTextarea.value);
-        if (!parsed.jobId || !DATA.jobs.some(j => j.id === parsed.jobId)) {
-          showToast('無效的 jobId');
-          return;
-        }
-        state.jobId = parsed.jobId;
-        if (parsed.skills && typeof parsed.skills === 'object') {
-          state.builds[parsed.jobId] = parsed.skills;
-        }
-        if (parsed.jobLv && typeof parsed.jobLv === 'object') {
-          state.jobLvMap[parsed.jobId] = parsed.jobLv;
-        }
-        ioModal.classList.add('hidden');
-        persist();
-        renderAll();
-        showToast('已成功匯入配點');
-      } catch (e) {
-        showToast('JSON 格式錯誤，請檢查內容');
-      }
-    });
-
-    document.getElementById('uploadSourceJson').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.jobs) || !parsed.skills) {
-            showToast('檔案缺少 jobs 或 skills 欄位');
-            return;
-          }
-          DATA = parsed;
-          if (!DATA.jobs.some(j => j.id === state.jobId)) {
-            state.jobId = DATA.jobs[0].id;
-          }
-          ioModal.classList.add('hidden');
-          renderAll();
-          showToast(`已載入外部資料（${DATA.jobs.length} 職業）`);
-        } catch (err) {
-          showToast('無法解析該 JSON 檔案');
-        }
-      };
-      reader.readAsText(file);
+      copyText(ioTextarea.value, '已複製分享網址，打開即可還原配點！');
     });
 
     // Redraw connectors on resize
@@ -2758,8 +2766,21 @@
       resizeTimer = setTimeout(() => renderTree(), 120);
     });
 
-    // Initial render
+    // Listen to hash changes (e.g. pasting a shared URL into the same tab)
+    window.addEventListener('hashchange', () => {
+      const loadedJob = applyBuildFromHash();
+      if (loadedJob) {
+        renderAll();
+        showToast(`已載入分享的「${loadedJob}」配點！`);
+      }
+    });
+
+    // Initial render (load shared URL hash if present)
+    const loadedJobName = applyBuildFromHash();
     renderAll();
+    if (loadedJobName) {
+      showToast(`已載入分享的「${loadedJobName}」配點！`);
+    }
   })();
   </script>
 </body>
