@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -481,6 +480,10 @@
     transform: translateX(-50%) translateY(0);
   }
 
+  .inspector-mobile-bar {
+    display: none;
+  }
+
   @media (max-width: 1024px) {
     .app-layout {
       flex-direction: column;
@@ -489,7 +492,34 @@
       width: 100% !important;
       border-left: none !important;
       border-top: 1px solid #e2e8f0;
-      max-height: 46vh;
+      max-height: 36vh;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      transition: max-height 0.2s ease;
+    }
+    .inspector-panel.mobile-collapsed {
+      max-height: 48px;
+    }
+    .inspector-panel.mobile-collapsed #inspectorBody {
+      display: none;
+    }
+    .inspector-mobile-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      min-height: 46px;
+      background: #ffffff;
+      border-bottom: 1px solid #f1f5f9;
+      flex-shrink: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .inspector-panel.mobile-collapsed .inspector-mobile-bar {
+      border-bottom: none;
+    }
+    #inspectorBody {
+      padding: 12px 14px !important;
     }
   }
 </style>
@@ -600,7 +630,14 @@
     </main>
 
     <!-- Right Inspector Panel -->
-    <aside id="inspectorPanel" class="inspector-panel w-80 lg:w-96 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden">
+    <aside id="inspectorPanel" class="inspector-panel mobile-collapsed w-80 lg:w-96 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden">
+      <button id="inspectorMobileBar" type="button" class="inspector-mobile-bar w-full text-left" aria-expanded="false">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="mobileInspName" class="text-sm font-bold text-slate-900 truncate">尚未選擇技能</span>
+          <span id="mobileInspLv" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 tabular-nums flex-shrink-0">0/0</span>
+        </div>
+        <span id="mobileInspToggleText" class="text-xs font-semibold text-blue-600 flex-shrink-0 whitespace-nowrap">詳情 ▲</span>
+      </button>
       <div id="inspectorBody" class="flex-1 overflow-y-auto p-4 sm:p-5"></div>
     </aside>
   </div>
@@ -2240,7 +2277,11 @@
 
       const skillId = state.selectedSkillId;
       const node = treeMap[skillId];
+      const mName = document.getElementById('mobileInspName');
+      const mLv = document.getElementById('mobileInspLv');
       if (!node) {
+        if (mName) mName.textContent = '點擊技能檢視詳情';
+        if (mLv) mLv.textContent = '';
         body.innerHTML = `<div class="h-full flex items-center justify-center text-slate-400 text-sm text-center p-6">點擊左側任一技能卡片<br/>即可檢視各等級效果與前置關係</div>`;
         return;
       }
@@ -2260,6 +2301,8 @@
       const hitsVal = valAtLv(info.hits, pLv);
       const desc = (info.descs && info.descs[pLv - 1]) ? info.descs[pLv - 1] : (info.descs && info.descs[0] ? info.descs[0] : '（此技能尚無詳細說明）');
       const isQuest = isQuestSkill(node);
+      if (mName) mName.textContent = info.name || skillId;
+      if (mLv) mLv.textContent = `Lv ${lv}/${node.maxLv}`;
 
       const costParts = [];
       if (spVal > 0) costParts.push(`SP ${spVal}`);
@@ -2561,6 +2604,17 @@
       renderHeader();
       renderTree();
     });
+
+    const inspectorPanelEl = document.getElementById('inspectorPanel');
+    const inspectorMobileBar = document.getElementById('inspectorMobileBar');
+    const mobileInspToggleText = document.getElementById('mobileInspToggleText');
+    if (inspectorMobileBar && inspectorPanelEl) {
+      inspectorMobileBar.addEventListener('click', () => {
+        const collapsed = inspectorPanelEl.classList.toggle('mobile-collapsed');
+        inspectorMobileBar.setAttribute('aria-expanded', String(!collapsed));
+        if (mobileInspToggleText) mobileInspToggleText.textContent = collapsed ? '詳情 ▲' : '收合 ▼';
+      });
+    }
 
     document.getElementById('undoBtn').addEventListener('click', undoLastAction);
 
