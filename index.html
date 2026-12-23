@@ -1879,12 +1879,53 @@
         return getSkillTierKey(job, n.id) === 'first' ? 0 : 1;
       }
 
-      // Sort sibling children: leaf/shorter branch stays on parent's top row first, deeper branches expand down
+      // Canonical paired ordering for Dancer/Gypsy and Bard/Clown so shared & mirrored skills stay in the exact same order
+      const PERFORMER_CANONICAL_ORDER = {
+        // Root branches
+        DC_DANCINGLESSON: 10, BA_MUSICALLESSON: 10,
+        BD_ADAPTATION: 20,
+        // Tier 1 under Lesson
+        DC_THROWARROW: 101, BA_MUSICALSTRIKE: 101,
+        DC_UGLYDANCE: 102, BA_DISSONANCE: 102,
+        // Paired 4 song/dance -> ensemble chains (matching reference image order)
+        DC_HUMMING: 201, BA_WHISTLE: 201,
+        DC_DONTFORGETME: 202, BA_ASSASSINCROSS: 202,
+        DC_FORTUNEKISS: 203, BA_POEMBRAGI: 203,
+        DC_SERVICEFORYOU: 204, BA_APPLEIDUN: 204,
+        // Ensemble skills
+        BD_ENCORE: 301,
+        DC_SCREAM: 302, BA_FROSTJOKER: 302,
+        BD_LULLABY: 311, BD_INTOABYSS: 312,
+        BD_ROKISWEIL: 321, BD_ETERNALCHAOS: 322,
+        BD_SIEGFRIED: 331, BD_RICHMANKIM: 332,
+        BD_DRUMBATTLEFIELD: 341, BD_RINGNIBELUNGEN: 342,
+        // Transcendent 2nd (Gypsy / Clown) skills in identical order
+        CG_ARROWVULCAN: 401,
+        CG_MARIONETTE: 402,
+        CG_MOONLIT: 403,
+        CG_HERMODE: 404,
+        CG_TAROTCARD: 405,
+        // Quest skills
+        BA_PANGVOICE: 501
+      };
+
+      const isPerformerJob = ['dancer', 'gypsy', 'bard', 'clown'].includes(job.id);
+      function getCanonicalRank(id) {
+        if (!isPerformerJob) return null;
+        return PERFORMER_CANONICAL_ORDER[id] !== undefined ? PERFORMER_CANONICAL_ORDER[id] : 9999;
+      }
+
+      // Sort sibling children: tier first, then canonical performer order (when applicable), else leaf/branch heuristic
       nodes.forEach(n => {
         treeChildren[n.id].sort((a, b) => {
           const ra = getTierRank(nodeMap[a]);
           const rb = getTierRank(nodeMap[b]);
           if (ra !== rb) return ra - rb;
+          if (isPerformerJob) {
+            const ca = getCanonicalRank(a);
+            const cb = getCanonicalRank(b);
+            if (ca !== cb) return ca - cb;
+          }
           const da = descCount(a);
           const db = descCount(b);
           if (da !== db) return da - db;
@@ -1895,7 +1936,7 @@
         });
       });
 
-      // Sort roots: connected branches first (largest first, non-quest first), standalone nodes after
+      // Sort roots: connected branches first (tier, canonical performer order, then largest branch), standalone nodes after
       const roots = nodes.filter(n => primaryParent[n.id] === null);
       const branchRoots = roots.filter(n => treeChildren[n.id].length > 0);
       const soloRoots = roots.filter(n => treeChildren[n.id].length === 0);
@@ -1904,6 +1945,11 @@
         const ra = getTierRank(a);
         const rb = getTierRank(b);
         if (ra !== rb) return ra - rb;
+        if (isPerformerJob) {
+          const ca = getCanonicalRank(a.id);
+          const cb = getCanonicalRank(b.id);
+          if (ca !== cb) return ca - cb;
+        }
         const qa = isQuestSkill(a) ? 1 : 0;
         const qb = isQuestSkill(b) ? 1 : 0;
         if (qa !== qb) return qa - qb;
@@ -1917,6 +1963,11 @@
         const ra = getTierRank(a);
         const rb = getTierRank(b);
         if (ra !== rb) return ra - rb;
+        if (isPerformerJob) {
+          const ca = getCanonicalRank(a.id);
+          const cb = getCanonicalRank(b.id);
+          if (ca !== cb) return ca - cb;
+        }
         const qa = isQuestSkill(a) ? 1 : 0;
         const qb = isQuestSkill(b) ? 1 : 0;
         if (qa !== qb) return qa - qb;
